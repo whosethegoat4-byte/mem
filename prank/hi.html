@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Relive Memories</title>
+<style>
+  :root{--fg:#fff}
+  html,body{height:100%;margin:0;background:#000;color:var(--fg);font-family:system-ui,Segoe UI,Arial;overflow:hidden}
+  /* invite screen (blurred bg using the same image file) */
+  #invite {
+    position:fixed;inset:0;
+    background:url('prank.jpeg') center/cover no-repeat;
+    filter:blur(10px) brightness(.45);
+  }
+  #inviteText {
+    position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:2;text-align:center;padding:24px;
+  }
+  #inviteText h1{font-size:clamp(22px,4vw,44px);margin:0 0 14px;color:#fff;text-shadow:0 6px 22px rgba(0,0,0,.6)}
+  #startBtn{padding:14px 26px;border-radius:12px;border:0;background:linear-gradient(90deg,#ff7ab6,#ffb86b);color:#111;font-size:18px;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+  /* stage (prank) */
+  #stage{display:none;position:fixed;inset:0;background:#000;align-items:center;justify-content:center;z-index:10}
+  #stage img{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1);transition:transform 8s ease-out}
+  /* glitch layers (tinted copies) */
+  .glitch-layer{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;opacity:0.95}
+  .glitch-anim{animation:glitchFrames 0.12s steps(2) 18 forwards}
+  @keyframes glitchFrames{
+    0%{transform:translate(0,0) scale(1)}
+    20%{transform:translate(-8px,6px) scale(1.05)}
+    40%{transform:translate(6px,-5px) scale(1.08)}
+    60%{transform:translate(-4px,4px) scale(1.06)}
+    80%{transform:translate(4px,-3px) scale(1.03)}
+    100%{transform:translate(0,0) scale(1.02)}
+  }
+  /* scanlines */
+  .scan{position:absolute;inset:0;background-image:linear-gradient(rgba(0,0,0,0) 50%, rgba(0,0,0,0.06) 50%);background-size:100% 4px;mix-blend-mode:multiply;opacity:.6;pointer-events:none}
+  /* shake */
+  .shake{animation:shakeIt .36s linear 0s 6}
+  @keyframes shakeIt{0%{transform:translate(0,0)}25%{transform:translate(-6px,4px)}50%{transform:translate(6px,-4px)}75%{transform:translate(-4px,6px)}100%{transform:translate(0,0)}}
+</style>
+</head>
+<body>
+
+  <!-- blurred invitation using same image -->
+  <div id="invite" aria-hidden="true"></div>
+
+  <div id="inviteText" role="dialog" aria-labelledby="inviteTitle">
+    <h1 id="inviteTitle">Click to relive your sweetest memories</h1>
+    <button id="startBtn">Click to See Memories</button>
+    <p style="opacity:.8;margin-top:12px;font-size:0.95rem">(Keep volume up — this is best experienced with sound)</p>
+  </div>
+
+  <!-- prank stage -->
+  <div id="stage" aria-hidden="true">
+    <!-- base image -->
+    <img id="prankImg" src="prank.jpeg" alt="memories">
+    <!-- two tinted glitch overlays (will be filled by JS for instant effect) -->
+    <div id="g1" class="glitch-layer"></div>
+    <div id="g2" class="glitch-layer"></div>
+    <!-- scanlines -->
+    <div class="scan"></div>
+  </div>
+
+  <!-- local audio file (must be in same folder) -->
+  <audio id="prankAudio" preload="auto">
+    <source src="prank.mp3" type="audio/mpeg">
+  </audio>
+
+<script>
+const startBtn = document.getElementById('startBtn');
+const inviteText = document.getElementById('inviteText');
+const inviteBg = document.getElementById('invite');
+const stage = document.getElementById('stage');
+const img = document.getElementById('prankImg');
+const audio = document.getElementById('prankAudio');
+const g1 = document.getElementById('g1');
+const g2 = document.getElementById('g2');
+
+function requestFullScreen(){
+  const el = document.documentElement;
+  const fn = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+  if(fn) fn.call(el).catch(()=>{});
+}
+
+// play audio safely (user gesture allows autoplay)
+function playAudioNow(){
+  audio.currentTime = 0;
+  audio.volume = 1.0;
+  audio.play().catch(e=>{
+    // if blocked (rare because button click), show fallback
+    console.log('audio play failed', e);
+  });
+}
+
+// apply glitch layers (uses same image as background for both overlays)
+function triggerGlitch(durationMs = 2200){
+  const bkg = "url('prank.jpeg') center/cover no-repeat";
+  g1.style.background = bkg;
+  g2.style.background = bkg;
+  // tint/filters
+  g1.style.filter = "hue-rotate(200deg) saturate(160%) contrast(120%)";
+  g2.style.filter = "hue-rotate(10deg) saturate(150%) contrast(120%)";
+  // start animation
+  g1.classList.add('glitch-anim','shake');
+  g2.classList.add('glitch-anim','shake');
+  // remove after duration
+  setTimeout(()=>{ g1.classList.remove('glitch-anim','shake'); g2.classList.remove('glitch-anim','shake'); }, durationMs);
+}
+
+startBtn.addEventListener('click', async () => {
+  // required gesture: request fullscreen then show stage
+  requestFullScreen();
+
+  // hide invite
+  inviteText.style.display = 'none';
+  inviteBg.style.display = 'none';
+
+  // show stage
+  stage.style.display = 'flex';
+
+  // start audio and glitch immediately
+  playAudioNow();
+  triggerGlitch(2400);
+
+  // apply long zoom (image has CSS transition)
+  img.style.transform = 'scale(1.18)';
+});
+</script>
+
+</body>
+</html>
